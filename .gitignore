@@ -1,3 +1,8 @@
 *.pyc
 .ipynb_checkpoints/*
-src/data/*.json
+data/*.txt
+data/by-id/*.json
+data/*.json
+build/
+visual_genome.egg-info/
+.DS_Store

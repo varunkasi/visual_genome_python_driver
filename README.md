@@ -1,195 +1,271 @@
-# Visual Genome Python Driver
-A python wrapper for the [Visual Genome API]([https://visualgenome.org/api/v0/](https://homes.cs.washington.edu/~ranjay/visualgenome/api.html)). 
+# Visual Genome Python Driver - Local Edition
 
-We no longer support the API endpoints. You can still download the dataset and use this driver once you have the data locally. Look at our [demo](https://github.com/ranjaykrishna/visual_genome_python_driver/blob/master/region_visualization_demo.ipynb) to see how you can use the python driver to access all the Visual Genome data.
+A Python wrapper for working with the [Visual Genome dataset](https://homes.cs.washington.edu/~ranjay/visualgenome/api.html) using local data files. This version provides local-only access to Visual Genome data without requiring API connectivity.
+
+## Overview
+
+The Visual Genome dataset contains rich structured annotations of images including:
+- Object bounding boxes and labels
+- Relationships between objects
+- Attributes of objects
+- Natural language region descriptions
+- Question-answer pairs
+
+This Python driver provides easy access to all this data from local JSON files.
 
 ## Installation
-To install this wrapper, you can use pip, as it follows
+
+Clone this repository and install using pip:
+
 ```bash
+git clone https://github.com/ranjaykrishna/visual_genome_python_driver.git
+cd visual_genome_python_driver
 pip install .
 ```
+## Data Setup
+You need to download the Visual Genome dataset and place the JSON files in a data/ directory within the project folder. The expected directory structure is:
 
-### 2 ways of accessing the data
-There are 2 ways of accessing the visual genome data.
-
-1. [Deprecated] Use the API functions to access the data directly from our server. You will not need to keep any local data available.
-2. Download all the data and use our local methods to parse and work with the visual genome data. 
-... You can download the data either from the [Visual Genome website](https://visualgenome.org/api/v0/) or by using the download scripts in the [data directory](https://github.com/ranjaykrishna/visual_genome_python_driver/tree/master/visual_genome/data).
-
-### The local functions are listed below.
-
-#### Downloading the data.
-```bash
-> # Download all the image data.
-> ./visual_genome/data/getImageData.sh
->
-> # Download all the region descriptions.
-> ./visual_genome/data/getRegionDescriptions.sh
->
-> # Download all the question answers.
-> ./visual_genome/data/getQuestionAnswers.sh
+``` text
+visual_genome_python_driver/
+├── data/
+│   ├── image_data.json
+│   ├── region_descriptions.json
+│   ├── question_answers.json
+│   ├── scene_graphs.json
+│   ├── attributes.json
+│   ├── synsets.json
+│   └── by-id/              # Optional: individual scene graph files
+│       ├── 1.json
+│       ├── 2.json
+│       └── ...
+└── visual_genome/
+    ├── __init__.py
+    ├── local.py
+    ├── models.py
+    └── utils.py
 ```
 
+## Downloading the Data
+You can download the required JSON files from the Visual Genome website:
 
-#### Get Scene Graphs for 200 images from local .json files
-
-```python
-> import visual_genome.local as vg
-> 
-> # Convert full .json files to image-specific .jsons, save these to 'data/by-id'.
-> # These files will take up a total ~1.1G space on disk.
-> vg.save_scene_graphs_by_id(data_dir='data/', image_data_dir='data/by-id/')
-> 
-> # Load scene graphs in 'data/by-id', from index 0 to 200.
-> # We'll only keep scene graphs with at least 1 relationship.
-> scene_graphs = vg.get_scene_graphs(start_index=0, end_index=-1, min_rels=1,
->                                    data_dir='data/', image_data_dir='data/by-id/')
-> 
-> print len(scene_graphs)
-149
-> 
-> print scene_graphs[0].objects
-[clock, street, shade, man, sneakers, headlight, car, bike, bike, sign, building, ... , street, sidewalk, trees, car, work truck]
+``` text
+Image Data: Basic image information (URLs, dimensions, IDs)
+Region Descriptions: Natural language descriptions of image regions
+Question Answers: Question-answer pairs about images
+Scene Graphs: Structured scene graph data with objects, attributes, and relationships
+Attributes: Object attributes data
+Synsets: WordNet synset information
 ```
 
-### License
-MIT License copyright Ranjay Krishna
-
-### Questions? Comments?
-My hope is that the API and the python wrapper are so easy that you never have to ask questions. But if you have any question, you can contact me directly at ranjaykrishna at gmail or contact the project at stanfordvisualgenome @ gmail.
-
-Follow us on Twitter:
-- [@RanjayKrishna](https://twitter.com/RanjayKrishna)
-- [@VisualGenome](https://twitter.com/visualgenome)
-
-### Want to Help?
-If you'd like to help, write example code, contribute patches, document methods, tweet about it. Your help is always appreciated!
-
-
-### [Deprecated] The API Functions listed below are now deprecated.
-
-#### Get all Visual Genome image ids
-All the data in Visual Genome must be accessed per image. Each image is identified by a unique id. So, the first step is to get the list of all image ids in the Visual Genome dataset.
+## Usage Examples
+### Basic Image Operations
 
 ```python
-> from visual_genome import api
-> ids = api.get_all_image_ids()
-> print ids[0]
-1
+import visual_genome.local as vg
 ```
 
-`ids` is a python array of integers where each integer is an image id.
-
-#### Get a range of Visual Genome image ids
-There are 108,249 images currently in the Visual Genome dataset. Instead of getting all the image ids, you might want to just get the ids of a few images. To get the ids of images 2000 to 2010, you can use the following code:
-
-```python
-> ids = api.get_image_ids_in_range(startIndex=2000, endIndex=2010)
-> print ids
-[2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011]
+### Get all image IDs in the dataset
+``` python
+image_ids = vg.get_all_image_ids()
+print(f"Total images: {len(image_ids)}")
+print(f"First 5 image IDs: {image_ids[:5]}")
 ```
 
-#### Get image data
-Now, let's get basic information about an image. Specifically, for a image id, we will extract the url of the image, it's width and height (dimensions). We will also collect it's COCO and Flickr ids from their respective datasets.
-
-```python
-> image = api.get_image_data(id=61512)
-> print image
-id: 61512, coco_id: 248774, flickr_id: 6273011878, width: 1024, url: https://cs.stanford.edu/people/rak248/VG_100K/61512.jpg
+### Get a range of image IDs
+``` python
+subset_ids = vg.get_image_ids_in_range(start_index=100, end_index=200)
+print(f"Images 100-200: {subset_ids}")
 ```
 
-`get_image_data` returns an `Image` model that you can read about in [visual_genome/models.py](https://github.com/ranjaykrishna/visual_genome_python_driver/blob/master/visual_genome/models.py).
-
-#### Get Region Descriptions for an image
-Now, let's get some exciting data: dense captions of an image. In Visual Genome, these are called region descriptions. Each region description is a textual description of a particular region in the image. A region is defined by it's top left coordinates (x, y) and a width and height.
-
-```python
-# Let's get the regions for image with id=61512
-> regions = api.get_region_descriptions_of_image(id=61512)
-> print regions[0]
-id: 1, x: 511, y: 241, width: 206, height: 320, phrase: A brown, sleek horse with a bridle, image: 61512
+### Get detailed data for a specific image
+``` python
+image = vg.get_image_data(id=61512)
+print(f"Image info: {image}")
 ```
 
-`get_region_descriptions_of_image` returns an array of `Region` objects which are defined in [visual_genome/models.py](https://github.com/ranjaykrishna/visual_genome_python_driver/blob/master/visual_genome/models.py).
-Check out our [demo](https://github.com/ranjaykrishna/visual_genome_python_driver/blob/master/region_visualization_demo.ipynb) to see these regions get visualized.
-
-#### Get Region Graph from Region.
-Let's get the region graph of the Region we printed out above. Region Graphs are tiny scene graphs for a particular region of an image. It contains: objects, attributes and relationships. Objects are localized in the image with bounding boxes. Attributes modify the object while Relationships are interactions between pairs of objects. We will get the scene graph of an image and print out the objects, attributes and relationships.
-
+### Working with Region Descriptions
 ```python
-# Remember that the region desription is 'A brown, sleek horse with a bridle'.
-> graph = api.get_scene_graph_of_image()
-> print graph.objects
-[horse]
->
->
-> print graph.attributes
-[horse is brown]
->
->
-print graph.relationships
-[]
+# Get region descriptions for an image
+regions = vg.get_region_descriptions_of_image(id=61512)
+if regions:
+    print(f"Found {len(regions)} regions")
+    for i, region in enumerate(regions[:3]):  # Show first 3 regions
+        print(f"Region {i+1}: {region.phrase} at ({region.x}, {region.y})")
+Scene Graph Analysis
+python# Get the complete scene graph for an image
+scene_graph = vg.get_scene_graph_of_image(id=61512)
+if scene_graph:
+    print(f"Objects: {[str(obj) for obj in scene_graph.objects[:5]]}")
+    print(f"Relationships: {[str(rel) for rel in scene_graph.relationships[:3]]}")
+    print(f"Attributes: {[str(attr) for attr in scene_graph.attributes[:3]]}")
+
 ```
 
-The region graph has one object: `horse` and one attribute `brown` to describe the `horse`. It has no relationships.
+# Load multiple scene graphs with filtering
+``` python
+scene_graphs = vg.get_scene_graphs(
+    start_index=0,
+    end_index=100,
+    min_rels=5,  # Only graphs with at least 5 relationships
+    data_dir='data/',
+    image_data_dir='data/by-id/'
+)
+print(f"Loaded {len(scene_graphs)} scene graphs with 5+ relationships")
+Question-Answer Data
+python# Get all QAs for a specific image
+qas = vg.get_QA_of_image(id=61512)
+if qas:
+    print(f"Found {len(qas)} Q&A pairs")
+    for qa in qas[:3]:  # Show first 3
+        print(f"Q: {qa.question}")
+        print(f"A: {qa.answer}")
+        print("---")
 
-
-#### Get Scene Graph for an image
-Now, let's get the entire scene graph of an image. Each scene graph has three components: objects, attributes and relationships. Objects are localized in the image with bounding boxes. Attributes modify the object while Relationships are interactions between pairs of objects. We will get the scene graph of an image and print out the objects, attributes and relationships.
-
-```python
-> # First, let's get the scene graph
-> graph = api.get_scene_graph_of_image()
-> # Now let's print out the objects. We will only print out the names and not the bounding boxes to make it look clean.
-> print graph.objects
-[horse, grass, horse, bridle, truck, sign, gate, truck, tire, trough, window, door, building, halter, mane, mane, leaves, fence]
->
->
-> # Now, let's print out the attributes
-> print graph.attributes
-[3015675: horse is brown, 3015676: horse is spotted, 3015677: horse is red, 3015678: horse is dark brown, 3015679: truck is red, 3015680: horse is brown, 3015681: truck is red, 3015682: sign is blue, 3015683: gate is red, 3015684: truck is white, 3015685: tire is blue, 3015686: gate is wooden, 3015687: horse is standing, 3015688: truck is red, 3015689: horse is brown and white, 3015690: building is tan, 3015691: halter is red, 3015692: horse is brown, 3015693: gate is wooden, 3015694: grass is grassy, 3015695: truck is red, 3015696: gate is orange, 3015697: halter is red, 3015698: tire is blue, 3015699: truck is white, 3015700: trough is white, 3015701: horse is brown and cream, 3015702: leaves is green, 3015703: grass is lush, 3015704: horse is enclosed, 3015705: horse is brown and white, 3015706: horse is chestnut, 3015707: gate is red, 3015708: leaves is green, 3015709: building is brick, 3015710: truck is large, 3015711: gate is red, 3015712: horse is chestnut colored, 3015713: fence is wooden]
->
->
-> # Finally, let's print out the relationships
-> print graph.relationships
-[3199950: horse stands on top of grass, 3199951: horse is in grass, 3199952: horse is wearing bridle, 3199953: trough is for horse, 3199954: window is next to door, 3199955: building has door, 3199956: horse is nudging horse, 3199957: horse has mane, 3199958: horse has mane, 3199959: trough is for horse]
 ```
 
-#### Get Question Answers for an image
-Let's now get all the Question Answers for one image. Each Question Answer object contains the id of the question-answer pair, the id of image, the question and the answer string, as well as the list of question objects and answer objects identified and canonicalized in the qa pair. We will extract the QAs for image 61512 and show all attributes of one such QA.
+# Get QAs of a specific type
+``` python
+why_qas = vg.get_QA_of_type(qtype='why', qtotal=10)
+print(f"Sample 'why' questions:")
+for qa in why_qas[:3]:
+    print(f"Q: {qa.question}")
+    print(f"A: {qa.answer}")
+    print("---")
 
-```python
-> # First extract the QAs for this image
-> qas = api.get_QA_of_image(id=61512)
->
-> # First print out some core information of the QA
-> print qas[0]
-id: 991154, image: 61512, question: What color is the keyboard?, answer: Black.
->
-> # Now let's print out the question objects of the QA
-> print qas[0].q_objects
-[]
-```
-`get_QA_of_image` returns an array of `QA` objects which are defined in [visual_genome/models.py](https://github.com/ranjaykrishna/visual_genome_python_driver/blob/master/visual_genome/models.py). The attributes `q_objects` and `a_objects` are both an array of `QAObject`, which is also defined there.
-
-#### Get all Questions Answers in the dataset
-We also have a function that allows you to get all the 1.7 million QAs in the Visual Genome dataset. If you do not want to get all the data, you can also specify how many QAs you want the function to return using the parameter `qtotal`. So if `qtotal = 10`, you will get back 10 QAs.
-
-```python
-> # Let's get only 10 QAs and print out the first QA.
-> qas = api.get_all_QAs(qtotal=10)
-> print qas[0]
-id: 133103, image: 1159944, question: What is tall with many windows?, answer: Buildings.
 ```
 
-To get all the QAs, set qtotal to None.
+# Get all QAs in the dataset (limited sample)
+``` python
+all_qas = vg.get_all_QAs(qtotal=50)
+print(f"Total QAs loaded: {len(all_qas)}")
+```
+### Bulk Data Loading
+```python
+# Load all image data
+all_images = vg.get_all_image_data()
+print(f"Loaded {len(all_images)} images")
+```
 
-#### Get one type of Questions Answers from  the entire dataset
-You might be interested in only collecting `why` questions. To query for a particular type of question, set `qtype` to `what`, `who`, `why`, `where`, `when`, `how`.
+# Load all region descriptions
+``` python
+all_regions = vg.get_all_region_descriptions()
+print(f"Loaded region descriptions for {len(all_regions)} images")
+```
+
+# Load all question-answer data
+``` python
+all_qa_sets = vg.get_all_qas()
+print(f"Loaded QA data for {len(all_qa_sets)} images")
+```
+### Scene Graph Preprocessing
+For better performance with large datasets, you can preprocess scene graphs into individual files:
+```python
+# Split the large scene_graphs.json into individual files
+vg.save_scene_graphs_by_id(data_dir='data/', image_data_dir='data/by-id/')
+```
+
+### Add attributes to scene graphs (if they're stored separately)
+``` python
+vg.add_attrs_to_scene_graphs(data_dir='data/')
+```
+
+### Working with Visual Relationships Dataset (VRD)
+If you also have VRD format data:
+``` python
+# Load VRD dataset
+vrd_graphs = vg.get_scene_graphs_VRD(json_file='data/vrd/json/test.json')
+print(f"Loaded {len(vrd_graphs)} VRD scene graphs")
+```
+
+## Data Models
+The driver uses the following main data models (defined in visual_genome/models.py):
+
+Image: Contains image metadata (ID, URL, dimensions, COCO/Flickr IDs)
+Region: Represents a described region in an image (bounding box + text)
+Object: An object in a scene graph (bounding box + labels + synsets)
+Relationship: A relationship between two objects (subject-predicate-object)
+Attribute: An attribute of an object (object + attribute description)
+Graph: A complete scene graph (image + objects + relationships + attributes)
+QA: A question-answer pair (question + answer + referenced objects)
+Synset: WordNet synset information
+
+## Error Handling
+The driver gracefully handles missing data files:
+```python
+# Functions return None or empty lists when data is not available
+regions = vg.get_region_descriptions_of_image(id=999999)  # Non-existent image
+if regions is None:
+    print("No region descriptions found for this image")
+
+qas = vg.get_QA_of_image(id=999999)  # Returns empty list if no QAs found
+print(f"Found {len(qas)} QAs")  # Will print "Found 0 QAs"
+```
+
+## Performance Tips
+
+Use by-id directory: For scene graphs, use the save_scene_graphs_by_id() function to split large files into smaller, faster-loading individual files.
+Limit data loading: Use parameters like qtotal to limit the amount of data loaded at once.
+Cache image data: Load all image data once and reuse it:
 
 ```python
-> # Let's get the first 10 why QAs and print the first one.
-> qas = api.get_QA_of_type(qtotal=10)
-> print qas[0]
-id: 133089, image: 1159910, question: Why is the man cosplaying?, answer: For an event.
+# Load once
+all_images = vg.get_all_image_data()
+image_dict = {img.id: img for img in all_images}
+
+# Reuse for multiple operations
+for image_id in [1, 2, 3, 4, 5]:
+    if image_id in image_dict:
+        image = image_dict[image_id]
+        # Process image...
+```
+
+## Migration from API Version
+If you were using the old API-based version, the function names remain the same, but now they work with local data:
+```python
+# Old API version (deprecated)
+# import visual_genome.api as vg
+
+# New local version
+import visual_genome.local as vg
+
+# All function calls remain the same!
+image = vg.get_image_data(id=61512)
+```
+
+## Requirements
+```
+Python 3.6+
+No external dependencies beyond the Python standard library
+```
+
+## License
+```
+MIT License - see LICENSE.txt for details.
+```
+
+## Questions and Contributions
+```
+If you encounter issues or have questions:
+
+Check that your data files are in the correct format and location
+Ensure all required JSON files are present in the data/ directory
+Open an issue on GitHub for bugs or feature requests
+
+Contributions are welcome! Please feel free to submit pull requests or suggest improvements.
+```
+
+## Citation
+If you use this dataset in your research, please cite:
+
+```
+@inproceedings{krishna2017visual,
+  title={Visual genome: Connecting language and vision using crowdsourced dense image annotations},
+  author={Krishna, Ranjay and Zhu, Yuke and Groth, Oliver and Johnson, Justin and Hata, Kenji and Kravitz, Joshua and Chen, Stephanie and Kalantidis, Yannis and Li, Li-Jia and Shamma, David A and others},
+  booktitle={International Journal of Computer Vision},
+  volume={123},
+  number={1},
+  pages={32--73},
+  year={2017},
+  organization={Springer}
+}
 ```
